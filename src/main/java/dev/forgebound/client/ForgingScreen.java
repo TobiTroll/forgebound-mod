@@ -7,12 +7,14 @@ import dev.forgebound.forging.ForgeTrait;
 import dev.forgebound.forging.ForgingMath;
 import dev.forgebound.forging.Gear;
 import dev.forgebound.item.ModItems;
+import dev.forgebound.classes.ClassInfo;
 import dev.forgebound.quality.ItemQuality;
 import dev.forgebound.screen.ForgingScreenHandler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -23,8 +25,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Schmiedemenue: links Material und Start, in der Mitte das Timing-Minigame und die
- * Auswahl der Ausruestungsart, rechts die aktuellen Seltenheits-Chancen, unten das
- * Schmiedelevel und die Klasse. Die Anzeige rechnet nur mit; verbindlich entscheidet der Server.
+ * Auswahl der Ausruestungsart, rechts die aktuellen Seltenheits-Chancen (inklusive Glueck und
+ * Mythisch), unten das Schmiedelevel und die Klasse. Die Anzeige rechnet nur mit; verbindlich
+ * entscheidet der Server.
  */
 public class ForgingScreen extends HandledScreen<ForgingScreenHandler> {
 	private static final int W = 380;
@@ -148,6 +151,8 @@ public class ForgingScreen extends HandledScreen<ForgingScreenHandler> {
 		int effectiveLevel = level + (playerClass == null ? 0 : playerClass.forgeLevelBonus());
 		int points = handler.get(ForgingScreenHandler.P_POINTS);
 		int strikes = handler.get(ForgingScreenHandler.P_STRIKES);
+		double luck = client != null && client.player != null ? client.player.getAttributeValue(EntityAttributes.GENERIC_LUCK) : 0.0;
+		boolean mythicOpen = level >= BalanceConfig.MYTHIC_MIN_FORGE_LEVEL;
 
 		context.fill(x, y, x + W, y + H, 0xF0141414);
 		context.drawBorder(x, y, W, H, 0xFFAAAAAA);
@@ -204,10 +209,10 @@ public class ForgingScreen extends HandledScreen<ForgingScreenHandler> {
 		int panelW = 98;
 		context.drawText(textRenderer, Text.translatable("forgebound.gui.chances"), panelX, y + 22, 0xFFFFD866, false);
 		ForgeMaterial material = ForgeMaterial.byIndex(handler.get(ForgingScreenHandler.P_MATERIAL));
-		double[] chances = ForgingMath.chances(material, effectiveLevel, points);
+		double[] chances = ForgingMath.chances(material, effectiveLevel, points, luck, mythicOpen);
 		ItemQuality[] qualities = ItemQuality.values();
 		for (int i = 0; i < qualities.length; i++) {
-			int rowY = y + 36 + i * 20;
+			int rowY = y + 36 + i * 19;
 			Integer rgb = qualities[i].color().getColorValue();
 			int base = rgb == null ? 0xFFFFFF : rgb;
 			context.fill(panelX, rowY, panelX + panelW, rowY + 16, 0xFF262626);
@@ -218,7 +223,12 @@ public class ForgingScreen extends HandledScreen<ForgingScreenHandler> {
 			String percent = (Math.round(chances[i] * 1000.0) / 10.0) + "%";
 			context.drawText(textRenderer, percent, panelX + panelW - textRenderer.getWidth(percent) - 3, rowY + 4, 0xFFFFFFFF, true);
 		}
-		context.drawTextWrapped(textRenderer, Text.translatable("forgebound.gui.chances_note"), panelX, y + 142, panelW, 0xFFBBBBBB);
+		context.drawText(textRenderer, Text.translatable("forgebound.gui.luck", ClassInfo.fmt(Math.max(0.0, luck))), panelX, y + 154, 0xFF88DD88, false);
+		Text mythicText = mythicOpen
+				? Text.translatable("forgebound.gui.mythic_open", ClassInfo.fmt(BalanceConfig.MYTHIC_CHANCE * 100.0))
+				: Text.translatable("forgebound.gui.mythic_locked", BalanceConfig.MYTHIC_MIN_FORGE_LEVEL);
+		context.drawTextWrapped(textRenderer, mythicText, panelX, y + 166, panelW, mythicOpen ? 0xFFFFFFFF : 0xFF999999);
+		context.drawTextWrapped(textRenderer, Text.translatable("forgebound.gui.chances_note"), panelX, y + 188, panelW, 0xFFBBBBBB);
 
 		// Unten: Klasse, Schmiedelevel
 		if (playerClass != null) {
