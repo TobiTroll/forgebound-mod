@@ -42,23 +42,30 @@ public final class ForgingMath {
 		return 0;
 	}
 
-	/** Chancen je Seltenheit (Summe 1.0) fuer Material, Level und aktuelle Punkte. */
-	public static double[] chances(ForgeMaterial material, int level, int points) {
+	/**
+	 * Chancen je Seltenheit (Summe 1.0) fuer Material, effektives Level, aktuelle Punkte und Glueck.
+	 * Mythisch hat eine feste Chance (unabhaengig von Glueck, Level und Punkten), aber nur, wenn
+	 * mythicEligible gesetzt ist (Schmiedelevel hoch genug); die uebrigen Stufen teilen sich den Rest.
+	 */
+	public static double[] chances(ForgeMaterial material, int level, int points, double luck, boolean mythicEligible) {
 		double ratio = points / (double) BalanceConfig.MAX_POINTS;
 		double q = BalanceConfig.SCORE_POWER * ratio
 				+ BalanceConfig.LEVEL_POWER * (level - 1)
-				+ material.qualityBonus();
-		int count = ItemQuality.values().length;
-		double[] weights = new double[count];
+				+ material.qualityBonus()
+				+ BalanceConfig.LUCK_FORGE_POWER * Math.max(0.0, luck);
+		int regular = BalanceConfig.BASE_WEIGHTS.length;
+		double[] result = new double[ItemQuality.values().length];
 		double sum = 0.0;
-		for (int i = 0; i < count; i++) {
-			weights[i] = BalanceConfig.BASE_WEIGHTS[i] * Math.pow(1.0 + BalanceConfig.GROWTH * q, i);
-			sum += weights[i];
+		for (int i = 0; i < regular; i++) {
+			result[i] = BalanceConfig.BASE_WEIGHTS[i] * Math.pow(1.0 + BalanceConfig.GROWTH * q, i);
+			sum += result[i];
 		}
-		for (int i = 0; i < count; i++) {
-			weights[i] /= sum;
+		double mythic = mythicEligible ? BalanceConfig.MYTHIC_CHANCE : 0.0;
+		for (int i = 0; i < regular; i++) {
+			result[i] = result[i] / sum * (1.0 - mythic);
 		}
-		return weights;
+		result[ItemQuality.MYTHIC.ordinal()] = mythic;
+		return result;
 	}
 
 	public static ItemQuality roll(double[] chances, Random random) {

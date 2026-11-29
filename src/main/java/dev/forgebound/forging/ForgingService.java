@@ -7,6 +7,7 @@ import dev.forgebound.quality.ItemQuality;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
+import net.minecraft.component.type.UnbreakableComponent;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
@@ -26,7 +27,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Serverseitige Hilfen: Materialverbrauch, Ergebnis-Gegenstand, Traits, Relikte, Attribute, Erfahrung. */
+/** Serverseitige Hilfen: Materialverbrauch, Ergebnis-Gegenstand, Traits, Relikte, Mythisches, Attribute, Erfahrung. */
 public final class ForgingService {
 	private ForgingService() {
 	}
@@ -93,6 +94,51 @@ public final class ForgingService {
 		stack.set(ModComponents.TRAITS, encoded);
 		applyAttributes(stack, material, gear, quality, 0);
 		return stack;
+	}
+
+	/**
+	 * Erzeugt ein mythisches Stueck, unabhaengig vom benutzten Rohstoff: ein zufaelliges der drei
+	 * Schwerter oder ein Teil eines der beiden Ruestungssets in der gewaehlten Ausruestungsart.
+	 */
+	public static ItemStack createMythic(Gear gear, Random random) {
+		if (!gear.isArmor()) {
+			MythicSword sword = MythicSword.values()[random.nextInt(MythicSword.values().length)];
+			ItemStack stack = new ItemStack(ModItems.mythicSword(sword));
+			stack.set(ModComponents.QUALITY, ItemQuality.MYTHIC);
+			stack.set(ModComponents.TRAITS, rollTraits(ItemQuality.MYTHIC, random));
+			stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, sword.buildModifiers());
+			stack.set(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(true));
+			return stack;
+		}
+		MythicSet set = MythicSet.values()[random.nextInt(MythicSet.values().length)];
+		ItemStack stack = new ItemStack(ModItems.mythicArmor(set, gear));
+		stack.set(ModComponents.QUALITY, ItemQuality.MYTHIC);
+		List<String> encoded = new ArrayList<>();
+		for (ArmorTrait.Entry entry : rollArmorTraits(ItemQuality.MYTHIC, random)) {
+			encoded.add(entry.encode());
+		}
+		stack.set(ModComponents.TRAITS, encoded);
+		stack.set(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(true));
+		applyMythicArmorAttributes(stack, set, gear);
+		return stack;
+	}
+
+	/** Berechnet die Modifikatoren eines mythischen Ruestungsteils aus Set und gespeicherten Traits neu. */
+	public static void applyMythicArmorAttributes(ItemStack stack, MythicSet set, Gear gear) {
+		ArmorItem.Type type = gear.armorType();
+		AttributeModifierSlot slot = AttributeModifierSlot.forEquipmentSlot(type.getEquipmentSlot());
+		AttributeModifiersComponent.Builder builder = AttributeModifiersComponent.builder();
+		set.addModifiers(builder, slot, type.getName(), gear);
+		List<String> traits = stack.get(ModComponents.TRAITS);
+		if (traits != null) {
+			for (String raw : traits) {
+				ArmorTrait.Entry entry = ArmorTrait.parse(raw);
+				if (entry != null) {
+					entry.trait().addModifier(builder, slot, type.getName(), entry.level());
+				}
+			}
+		}
+		stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, builder.build());
 	}
 
 	/**

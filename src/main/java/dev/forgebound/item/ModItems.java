@@ -5,14 +5,20 @@ import dev.forgebound.block.ModBlocks;
 import dev.forgebound.forging.ForgeMaterial;
 import dev.forgebound.forging.Gear;
 import dev.forgebound.forging.GearInfo;
+import dev.forgebound.forging.MythicInfo;
+import dev.forgebound.forging.MythicSet;
+import dev.forgebound.forging.MythicSword;
 import dev.forgebound.quality.ItemQuality;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.UnbreakableComponent;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.item.SwordItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.util.Rarity;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -24,6 +30,9 @@ public final class ModItems {
 
 	private static final Map<ForgeMaterial, Map<Gear, Item>> GEAR = new EnumMap<>(ForgeMaterial.class);
 	private static final Map<Item, GearInfo> INFO = new HashMap<>();
+	private static final Map<MythicSword, Item> MYTHIC_SWORDS = new EnumMap<>(MythicSword.class);
+	private static final Map<MythicSet, Map<Gear, Item>> MYTHIC_ARMOR = new EnumMap<>(MythicSet.class);
+	private static final Map<Item, MythicInfo> MYTHIC_INFO = new HashMap<>();
 
 	public static final Item FORGING_STATION = Registry.register(
 			Registries.ITEM,
@@ -90,6 +99,46 @@ public final class ModItems {
 			}
 			GEAR.put(material, items);
 		}
+
+		// Mythische Schwerter (nur durch Schmieden zu bekommen, unzerbrechlich)
+		for (MythicSword sword : MythicSword.values()) {
+			Item.Settings settings = new Item.Settings()
+					.rarity(Rarity.EPIC)
+					.fireproof()
+					.component(ModComponents.QUALITY, ItemQuality.MYTHIC)
+					.component(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(true))
+					.attributeModifiers(sword.buildModifiers());
+			Item registered = Registry.register(
+					Registries.ITEM,
+					ForgeboundMod.id("mythic_" + sword.id()),
+					new MythicSwordItem(ModToolMaterials.MYTHIC, settings, sword)
+			);
+			MYTHIC_SWORDS.put(sword, registered);
+			MYTHIC_INFO.put(registered, new MythicInfo(sword, null, Gear.SWORD));
+		}
+
+		// Mythische Ruestungssets
+		for (MythicSet set : MythicSet.values()) {
+			Map<Gear, Item> pieces = new EnumMap<>(Gear.class);
+			for (Gear gear : Gear.values()) {
+				if (!gear.isArmor()) {
+					continue;
+				}
+				Item.Settings settings = new Item.Settings()
+						.rarity(Rarity.EPIC)
+						.fireproof()
+						.component(ModComponents.QUALITY, ItemQuality.MYTHIC)
+						.component(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(true));
+				Item registered = Registry.register(
+						Registries.ITEM,
+						ForgeboundMod.id("mythic_" + set.id() + "_" + gear.id()),
+						new MythicArmorItem(set.armorMaterial(), gear.armorType(), settings, set)
+				);
+				pieces.put(gear, registered);
+				MYTHIC_INFO.put(registered, new MythicInfo(null, set, gear));
+			}
+			MYTHIC_ARMOR.put(set, pieces);
+		}
 	}
 
 	/** Gibt null zurueck, wenn es die Kombination nicht gibt (z. B. Stein-Ruestung). */
@@ -102,9 +151,22 @@ public final class ModItems {
 		return gear(material, Gear.SWORD);
 	}
 
+	public static Item mythicSword(MythicSword sword) {
+		return MYTHIC_SWORDS.get(sword);
+	}
+
+	public static Item mythicArmor(MythicSet set, Gear gear) {
+		return MYTHIC_ARMOR.get(set).get(gear);
+	}
+
 	/** Gibt null zurueck, wenn der Gegenstand kein geschmiedetes Stueck ist. */
 	public static GearInfo info(Item item) {
 		return INFO.get(item);
+	}
+
+	/** Gibt null zurueck, wenn der Gegenstand kein mythisches Stueck ist. */
+	public static MythicInfo mythicInfo(Item item) {
+		return MYTHIC_INFO.get(item);
 	}
 
 	public static void register() {
@@ -121,6 +183,14 @@ public final class ModItems {
 		ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> {
 			for (Map<Gear, Item> items : GEAR.values()) {
 				for (Item item : items.values()) {
+					entries.add(item);
+				}
+			}
+			for (Item item : MYTHIC_SWORDS.values()) {
+				entries.add(item);
+			}
+			for (Map<Gear, Item> pieces : MYTHIC_ARMOR.values()) {
+				for (Item item : pieces.values()) {
 					entries.add(item);
 				}
 			}

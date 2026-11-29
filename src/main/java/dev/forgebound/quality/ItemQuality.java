@@ -9,14 +9,16 @@ import net.minecraft.util.Formatting;
 
 /**
  * Seltenheitsstufen. Ein hoeherer Rang ist Fortschrittsidee. Die Anzeige
- * nutzt Text und Symbol, nicht nur Farbe.
+ * nutzt Text und Symbol, nicht nur Farbe. MYTHIC ist die hoechste Stufe: nur mit
+ * fester kleiner Chance und erst ab einem Schmiedelevel, unabhaengig von Glueck.
  */
 public enum ItemQuality {
 	COMMON("common", "\u00b7", Formatting.GRAY),
 	RARE("rare", "\u25c6", Formatting.AQUA),
 	EPIC("epic", "\u25c6\u25c6", Formatting.LIGHT_PURPLE),
 	LEGENDARY("legendary", "\u2605", Formatting.GOLD),
-	UNIQUE("unique", "\u2605\u2605", Formatting.RED);
+	UNIQUE("unique", "\u2605\u2605", Formatting.RED),
+	MYTHIC("mythic", "\u2605\u2605\u2605", Formatting.WHITE);
 
 	public static final Codec<ItemQuality> CODEC = Codec.STRING.xmap(ItemQuality::fromId, ItemQuality::id);
 	public static final PacketCodec<ByteBuf, ItemQuality> PACKET_CODEC = PacketCodecs.STRING.xmap(ItemQuality::fromId, ItemQuality::id);

@@ -11,6 +11,7 @@ import dev.forgebound.forging.ForgingMath;
 import dev.forgebound.forging.ForgingService;
 import dev.forgebound.forging.Gear;
 import dev.forgebound.quality.ItemQuality;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
@@ -22,13 +23,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.random.Random;
 
 /**
  * Server-autoritatives Schmiedemenue. Der Client schickt nur Knopfdruecke;
  * Treffer, Punkte, Seltenheit und Gegenstand werden ausschliesslich auf dem
  * Server berechnet. Das fertige Stueck wird nicht ins Inventar gegeben, sondern
- * auf dem Amboss enthuellt und dort eingesammelt. Die Klasse des Spielers wirkt
- * ueber effektive Schmiedelevel und einen Erfahrungsfaktor.
+ * auf dem Amboss enthuellt und dort eingesammelt. Klasse und Glueck des Spielers
+ * wirken ueber effektive Schmiedelevel, Glueck und einen Erfahrungsfaktor.
  */
 public class ForgingScreenHandler extends ScreenHandler {
 	// Property-Indizes (Werte muessen in einen Short passen)
@@ -104,6 +106,11 @@ public class ForgingScreenHandler extends ScreenHandler {
 	private int effectiveLevel() {
 		ForgeClass cls = ForgeClass.fromProperty(data.get(P_CLASS));
 		return data.get(P_LEVEL) + (cls == null ? 0 : cls.forgeLevelBonus());
+	}
+
+	/** Aktuelles Glueck des Spielers (alle Quellen: Stat, Klasse, Effekte). Beeinflusst die Seltenheits-Chancen. */
+	private double luck() {
+		return player.getAttributeValue(EntityAttributes.GENERIC_LUCK);
 	}
 
 	@Override
@@ -232,9 +239,12 @@ public class ForgingScreenHandler extends ScreenHandler {
 	private void finish() {
 		ForgeMaterial material = forgingMaterial != null ? forgingMaterial : ForgeMaterial.byIndex(data.get(P_MATERIAL));
 		Gear gear = forgingGear != null ? forgingGear : Gear.byIndex(data.get(P_GEAR));
-		double[] chances = ForgingMath.chances(material, effectiveLevel(), data.get(P_POINTS));
+		boolean mythicEligible = data.get(P_LEVEL) >= BalanceConfig.MYTHIC_MIN_FORGE_LEVEL;
+		double[] chances = ForgingMath.chances(material, effectiveLevel(), data.get(P_POINTS), luck(), mythicEligible);
 		ItemQuality quality = ForgingMath.roll(chances, player.getRandom());
-		ItemStack stack = ForgingService.createGear(material, gear, quality);
+		ItemStack stack = quality == ItemQuality.MYTHIC
+				? ForgingService.createMythic(gear, Random.create())
+				: ForgingService.createGear(material, gear, quality);
 		deliver(stack, quality);
 
 		MinecraftServer server = player.getServer();

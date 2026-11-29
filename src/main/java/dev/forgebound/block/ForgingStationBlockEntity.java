@@ -52,7 +52,7 @@ public class ForgingStationBlockEntity extends BlockEntity {
 		return revealStart;
 	}
 
-	/** Legt ein fertiges Stueck auf den Amboss, startet die Enthuellung und gibt dem Schmied Charakter-Erfahrung. */
+	/** Legt ein fertiges Stueck auf den Amboss, startet die Enthuellung und gibt dem Schmied Charakter-Erfahrung. Mythisches wird allen Spielern verkuendet. */
 	public void present(ItemStack stack, ItemQuality quality, UUID ownerId, long now) {
 		this.output = stack;
 		this.qualityOrdinal = quality.ordinal();
@@ -65,6 +65,10 @@ public class ForgingStationBlockEntity extends BlockEntity {
 			if (forger != null) {
 				int xp = (int) Math.round(BalanceConfig.RARITY_XP[quality.ordinal()] * BalanceConfig.FORGE_TO_CHAR_XP);
 				CharacterManager.addXp(forger, xp);
+				if (quality == ItemQuality.MYTHIC) {
+					serverWorld.getServer().getPlayerManager().broadcast(
+							Text.translatable("message.forgebound.mythic_forged", forger.getDisplayName(), stack.getName()), false);
+				}
 			}
 		}
 	}

@@ -2,8 +2,8 @@ package dev.forgebound.balance;
 
 /**
  * Zentrale Prototypwerte. Alle Zahlen zum Balancing stehen hier.
- * Die Reihenfolge der Arrays entspricht der Reihenfolge in ItemQuality:
- * COMMON, RARE, EPIC, LEGENDARY, UNIQUE.
+ * Die Reihenfolge der Arrays mit sechs Eintraegen entspricht ItemQuality:
+ * COMMON, RARE, EPIC, LEGENDARY, UNIQUE, MYTHIC.
  */
 public final class BalanceConfig {
 	private BalanceConfig() {
@@ -26,24 +26,32 @@ public final class BalanceConfig {
 	public static final double LEVEL_ZONE_BONUS = 0.03;
 
 	// --- Seltenheit ---
+	/** Grundgewichte der fuenf regulaeren Stufen (Normal bis Einzigartig). Mythisch wird getrennt behandelt. */
 	public static final double[] BASE_WEIGHTS = {60.0, 25.0, 10.0, 4.0, 1.0};
 	/** Einfluss der Minigame-Punkte, des Levels und des Materials auf die Chancen. */
 	public static final double SCORE_POWER = 0.8;
 	public static final double LEVEL_POWER = 0.03;
 	public static final double GROWTH = 1.0;
+	/** Einfluss des Glueck-Attributs auf die Qualitaet (pro Glueckspunkt). */
+	public static final double LUCK_FORGE_POWER = 0.015;
+	/** Feste Chance auf Mythisch (egal welches Glueck oder Level), erst ab diesem Schmiedelevel. */
+	public static final double MYTHIC_CHANCE = 0.005;
+	public static final int MYTHIC_MIN_FORGE_LEVEL = 10;
 	/** Zusaetzlicher Grundschaden pro Seltenheit (Waffen). */
-	public static final int[] DAMAGE_BONUS = {0, 1, 2, 3, 4};
+	public static final int[] DAMAGE_BONUS = {0, 1, 2, 3, 4, 6};
 	/** Zusaetzliche Ruestungspunkte pro Seltenheit und Ruestungsteil. */
-	public static final double[] ARMOR_BONUS = {0.0, 0.5, 1.0, 1.5, 2.0};
+	public static final double[] ARMOR_BONUS = {0.0, 0.5, 1.0, 1.5, 2.0, 3.0};
 
 	// --- Traits ---
 	/** Anzahl der Traits und ihre Stufe (1 bis 5) pro Seltenheit. */
-	public static final int[] TRAIT_COUNT = {1, 1, 2, 3, 4};
-	public static final int[] TRAIT_LEVEL = {1, 2, 3, 4, 5};
+	public static final int[] TRAIT_COUNT = {1, 1, 2, 3, 4, 5};
+	public static final int[] TRAIT_LEVEL = {1, 2, 3, 4, 5, 5};
+	/** Erfahrungslevel, die das Neuwuerfeln der Traits kostet. */
+	public static final int[] REROLL_LEVELS = {3, 5, 8, 12, 16, 25};
 
 	// --- Benannte Relikt-Waffen ---
 	/** Chance, dass ein geschmiedetes Schwert dieser Seltenheit ein benanntes Relikt wird. */
-	public static final double[] RELIC_CHANCE = {0.0, 0.0, 0.0, 0.20, 1.0};
+	public static final double[] RELIC_CHANCE = {0.0, 0.0, 0.0, 0.20, 1.0, 0.0};
 
 	// --- Reparieren und Verbessern ---
 	/** Maximale Verbesserungsstufe und Schmiedelevel pro Stufe (Stufe n braucht Schmiedelevel n * Schritt). */
@@ -61,7 +69,7 @@ public final class BalanceConfig {
 
 	// --- Schmiede-Fortschritt ---
 	public static final int MAX_LEVEL = 20;
-	public static final double[] RARITY_XP = {10.0, 18.0, 30.0, 50.0, 80.0};
+	public static final double[] RARITY_XP = {10.0, 18.0, 30.0, 50.0, 80.0, 200.0};
 
 	public static int xpForLevel(int level) {
 		return 40 + 20 * (level - 1);
@@ -103,7 +111,7 @@ public final class BalanceConfig {
 	public static final double RES_KNOCKBACK_PER_POINT = 0.005;
 	/** Regeneration: Leben pro Sekunde pro Punkt. */
 	public static final double REG_HEAL_PER_POINT = 0.01;
-	/** Glueck: Glueck-Attribut pro Punkt (wirkt auf Beute-Tabellen). */
+	/** Glueck: Glueck-Attribut pro Punkt (wirkt auf Beute-Tabellen und das Schmieden). */
 	public static final double LUCK_PER_POINT = 0.1;
 
 	// --- Mana (fuer spaetere Skills) ---

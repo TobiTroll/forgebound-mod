@@ -1,6 +1,7 @@
 package dev.forgebound.forging;
 
 import dev.forgebound.block.ModBlocks;
+import dev.forgebound.item.ModComponents;
 import dev.forgebound.screen.RepairScreenHandler;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -15,8 +16,8 @@ import net.minecraft.util.math.BlockPos;
 
 /**
  * Ereignisse rund um geschmiedete Ausruestung: Schleichen + Rechtsklick auf die Schmiedestation
- * mit einem geschmiedeten Stueck in der Hand oeffnet das Reparatur- und Verbesserungsmenue;
- * die Relikt-Waffe Seelendurst heilt bei Kills.
+ * mit einem geschmiedeten oder mythischen Stueck in der Hand oeffnet das Menue fuer Reparieren,
+ * Verbessern und Traits neu wuerfeln; die Relikt-Waffe Seelendurst heilt bei Kills.
  */
 public final class GearEvents {
 	private GearEvents() {
@@ -31,7 +32,7 @@ public final class GearEvents {
 			if (!world.getBlockState(pos).isOf(ModBlocks.FORGING_STATION)) {
 				return ActionResult.PASS;
 			}
-			if (GearService.info(player.getMainHandStack()) == null) {
+			if (!GearService.isForgedGear(player.getMainHandStack())) {
 				return ActionResult.PASS;
 			}
 			if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) {
@@ -45,7 +46,7 @@ public final class GearEvents {
 		ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killedEntity) -> {
 			if (entity instanceof ServerPlayerEntity player) {
 				ItemStack main = player.getMainHandStack();
-				if (Relic.byId(main.get(dev.forgebound.item.ModComponents.RELIC)) == Relic.SOULTHIRST) {
+				if (Relic.byId(main.get(ModComponents.RELIC)) == Relic.SOULTHIRST) {
 					player.heal(6.0F);
 				}
 			}

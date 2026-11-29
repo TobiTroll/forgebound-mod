@@ -16,7 +16,8 @@ import org.joml.Vector3f;
 /**
  * Serverseitige Enthuellungs-Effekte ueber dem Amboss. Je seltener das Stueck,
  * desto groesser der Auftritt: Normal nur Funken, Legendaer mit Lichtstrahl und
- * Blitz aus dem Himmel, Einzigartig mit hohem Strahl und mehreren Blitzen.
+ * Blitz aus dem Himmel, Einzigartig mit hohem Strahl und mehreren Blitzen, Mythisch
+ * mit einem Strahl bis in den Himmel, Blitzserie und Drachengebruell.
  * Die Blitze sind rein kosmetisch (kein Schaden, kein Feuer).
  */
 public final class ForgingEffects {
@@ -29,10 +30,11 @@ public final class ForgingEffects {
 			{0.30F, 0.90F, 1.00F},
 			{0.80F, 0.30F, 1.00F},
 			{1.00F, 0.80F, 0.20F},
-			{1.00F, 0.25F, 0.20F}
+			{1.00F, 0.25F, 0.20F},
+			{0.95F, 0.85F, 1.00F}
 	};
 	/** Strahlhoehe in Bloecken je Seltenheit (0 = kein Strahl). */
-	private static final int[] BEAM_HEIGHT = {0, 6, 12, 28, 52};
+	private static final int[] BEAM_HEIGHT = {0, 6, 12, 28, 52, 90};
 
 	/** t = Ticks seit Beginn der Enthuellung. */
 	public static void tick(ServerWorld world, BlockPos pos, int rarity, long t) {
@@ -44,7 +46,10 @@ public final class ForgingEffects {
 		if (t == 0) {
 			world.playSound(null, pos, startSound(rarity), SoundCategory.BLOCKS, 1.0F, 1.0F);
 		}
-		if (rarity >= 3 && (t == 0 || (rarity == 4 && (t == 12 || t == 24)))) {
+		boolean bolt = rarity >= 3 && (t == 0
+				|| (rarity >= 4 && (t == 12 || t == 24))
+				|| (rarity >= 5 && (t == 32 || t == 38)));
+		if (bolt) {
 			spawnBolt(world, pos);
 		}
 
@@ -74,7 +79,8 @@ public final class ForgingEffects {
 			case 0 -> SoundEvents.BLOCK_ANVIL_USE;
 			case 1 -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
 			case 2 -> SoundEvents.BLOCK_BEACON_ACTIVATE;
-			default -> SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
+			case 3, 4 -> SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
+			default -> SoundEvents.ENTITY_ENDER_DRAGON_GROWL;
 		};
 	}
 

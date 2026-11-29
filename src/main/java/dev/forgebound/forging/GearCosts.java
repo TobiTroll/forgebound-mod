@@ -2,10 +2,11 @@ package dev.forgebound.forging;
 
 import dev.forgebound.balance.BalanceConfig;
 import dev.forgebound.classes.ForgeClass;
+import dev.forgebound.quality.ItemQuality;
 import net.minecraft.item.ItemStack;
 
 /**
- * Kosten fuer Reparieren und Verbessern. Reine Rechnung ohne Serverzugriff, damit das
+ * Kosten fuer Reparieren, Verbessern und Neuwuerfeln. Reine Rechnung ohne Serverzugriff, damit das
  * Menue auf dem Client dieselben Zahlen anzeigt, die der Server verlangt.
  */
 public final class GearCosts {
@@ -31,6 +32,11 @@ public final class GearCosts {
 	/** Noetiges Schmiedelevel fuer die Verbesserung auf Stufe nextLevel. */
 	public static int requiredForgeLevel(int nextLevel) {
 		return BalanceConfig.UPGRADE_LEVEL_STEP * nextLevel;
+	}
+
+	/** Erfahrungslevel, die das Neuwuerfeln der Traits eines Stuecks dieser Seltenheit kostet. */
+	public static int rerollLevels(ItemQuality quality) {
+		return BalanceConfig.REROLL_LEVELS[quality.ordinal()];
 	}
 
 	private static int discounted(int base, ForgeClass cls) {
